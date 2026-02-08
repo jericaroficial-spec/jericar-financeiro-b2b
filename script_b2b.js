@@ -199,8 +199,20 @@ const Dashboard = ({ onLogout }) => {
   const [vendasB2B, setVendasB2B] = useState('');
   const [descontoConsultor, setDescontoConsultor] = useState('');
 
-  /* Estado: Descontos Autorizados */
-  const [descontoAutorizado, setDescontoAutorizado] = useState('');
+  /* Estado: Descontos Autorizados (lista dinâmica) */
+  const [descontosAutorizados, setDescontosAutorizados] = useState([]);
+
+  const addDesconto = () => {
+    setDescontosAutorizados([...descontosAutorizados, { valor: '', autorizado_por: '', data: '' }]);
+  };
+  const removeDesconto = (idx) => {
+    setDescontosAutorizados(descontosAutorizados.filter((_, i) => i !== idx));
+  };
+  const updateDesconto = (idx, field, val) => {
+    const arr = [...descontosAutorizados];
+    arr[idx] = { ...arr[idx], [field]: val };
+    setDescontosAutorizados(arr);
+  };
 
   /* Estado: Ajustes */
   const [reembolsos, setReembolsos] = useState('');
@@ -222,7 +234,7 @@ const Dashboard = ({ onLogout }) => {
   /* Parsear valores */
   const v = parseFloat(vendasB2B) || 0;
   const desc = parseFloat(descontoConsultor) || 0;
-  const descAut = parseFloat(descontoAutorizado) || 0;
+  const descAut = descontosAutorizados.reduce((acc, d) => acc + (parseFloat(d.valor) || 0), 0);
   const reimb = parseFloat(reembolsos) || 0;
   const adiant = parseFloat(adiantamentos) || 0;
   const vFixo = parseFloat(valorFixo) || 0;
@@ -294,7 +306,7 @@ const Dashboard = ({ onLogout }) => {
       margemBronze,
       descAut
     };
-  }, [v, desc, descAut, reimb, adiant, temFixo, vFixo]);
+  }, [v, desc, descAut, descontosAutorizados, reimb, adiant, temFixo, vFixo]);
 
   /* ── Gestão Agência ── */
   const handleGestao = () => {
@@ -348,16 +360,21 @@ const Dashboard = ({ onLogout }) => {
     });
 
     /* Vendas e Descontos */
+    const vendasBody = [
+      ['Vendas B2B', formatBRL(v)],
+      ['Desconto Consultor', formatBRL(desc)],
+    ];
+    descontosAutorizados.forEach((d, i) => {
+      const dataFmt = d.data ? d.data.split('-').reverse().join('/') : '—';
+      vendasBody.push(['Desc. Autorizado #' + (i+1) + ' (' + (d.autorizado_por || '—') + ' - ' + dataFmt + ')', formatBRL(parseFloat(d.valor) || 0)]);
+    });
+    if (descontosAutorizados.length > 1) vendasBody.push(['Total Descontos Autorizados', formatBRL(descAut)]);
+    vendasBody.push(['Base de Cálculo', formatBRL(calc.baseCalcVendas)]);
+    vendasBody.push(['% Desconto s/ Vendas', pct(calc.pctDesconto)]);
     doc.autoTable({
       startY: doc.lastAutoTable.finalY + 8,
       head: [['Vendas e Descontos', 'Valor']],
-      body: [
-        ['Vendas B2B', formatBRL(v)],
-        ['Desconto Consultor', formatBRL(desc)],
-        ['Desconto Autorizado', formatBRL(descAut)],
-        ['Base de Cálculo', formatBRL(calc.baseCalcVendas)],
-        ['% Desconto s/ Vendas', pct(calc.pctDesconto)],
-      ],
+      body: vendasBody,
       theme: 'grid',
       headStyles: { fillColor: [37, 99, 235], fontSize: 9 },
       bodyStyles: { fontSize: 9 },
@@ -482,15 +499,20 @@ const Dashboard = ({ onLogout }) => {
       margin: { left: 14, right: 14 },
     });
 
+    const headVendasBody = [
+      ['Vendas B2B', formatBRL(v)],
+      ['Desconto Consultor', formatBRL(desc)],
+    ];
+    descontosAutorizados.forEach((d, i) => {
+      const dataFmt = d.data ? d.data.split('-').reverse().join('/') : '—';
+      headVendasBody.push(['Desc. Autorizado #' + (i+1) + ' (' + (d.autorizado_por || '—') + ' - ' + dataFmt + ')', formatBRL(parseFloat(d.valor) || 0)]);
+    });
+    if (descontosAutorizados.length > 1) headVendasBody.push(['Total Descontos Autorizados', formatBRL(descAut)]);
+    headVendasBody.push(['Base de Cálculo', formatBRL(calc.baseCalcVendas)]);
     doc.autoTable({
       startY: doc.lastAutoTable.finalY + 8,
       head: [['Resumo de Vendas', 'Valor']],
-      body: [
-        ['Vendas B2B', formatBRL(v)],
-        ['Desconto Consultor', formatBRL(desc)],
-        ['Desconto Autorizado', formatBRL(descAut)],
-        ['Base de Cálculo', formatBRL(calc.baseCalcVendas)],
-      ],
+      body: headVendasBody,
       theme: 'grid',
       headStyles: { fillColor: [37, 99, 235], fontSize: 9 },
       bodyStyles: { fontSize: 9 },
@@ -561,28 +583,37 @@ const Dashboard = ({ onLogout }) => {
       margin: { left: 14, right: 14 },
     });
 
+    const agFluxoBody = [
+      ['Faturamento Bruto (Vendas B2B)', formatBRL(calc.faturamentoBruto)],
+      ['(-) Repasse Fornecedores (83,33%)', formatBRL(calc.repasseFornecedor)],
+      ['(=) Margem Bruta (16,67%)', formatBRL(calc.margemBruta)],
+      ['(-) Desconto Consultor', formatBRL(desc)],
+    ];
+    descontosAutorizados.forEach((d, i) => {
+      const dataFmt = d.data ? d.data.split('-').reverse().join('/') : '—';
+      agFluxoBody.push(['(-) Desc. Aut. #' + (i+1) + ' (' + (d.autorizado_por || '—') + ' - ' + dataFmt + ')', formatBRL(parseFloat(d.valor) || 0)]);
+    });
+    if (descontosAutorizados.length > 1) agFluxoBody.push(['(-) Total Descontos Autorizados', formatBRL(descAut)]);
+    else if (descontosAutorizados.length === 0) agFluxoBody.push(['(-) Desconto Autorizado', formatBRL(0)]);
+    agFluxoBody.push(
+      ['(=) Margem Após Descontos', formatBRL(calc.margemAposDesconto)],
+      ['(-) Comissão Consultor B2B', formatBRL(calc.comissaoLiquidaPaga)],
+      ['(-) Comissão Head B2B', formatBRL(calc.comissaoHead)],
+      ['(=) Base para Nota Fiscal', formatBRL(calc.baseNF)],
+      ['(-) Imposto Estimado (6%)', formatBRL(calc.imposto)],
+      ['(=) LUCRO LÍQUIDO', formatBRL(calc.lucroLiquido)],
+    );
+    const lucroRowIdx = agFluxoBody.length - 1;
     doc.autoTable({
       startY: doc.lastAutoTable.finalY + 8,
       head: [['Fluxo Financeiro B2B', 'Valor']],
-      body: [
-        ['Faturamento Bruto (Vendas B2B)', formatBRL(calc.faturamentoBruto)],
-        ['(-) Repasse Fornecedores (83,33%)', formatBRL(calc.repasseFornecedor)],
-        ['(=) Margem Bruta (16,67%)', formatBRL(calc.margemBruta)],
-        ['(-) Desconto Consultor', formatBRL(desc)],
-        ['(-) Desconto Autorizado', formatBRL(descAut)],
-        ['(=) Margem Após Descontos', formatBRL(calc.margemAposDesconto)],
-        ['(-) Comissão Consultor B2B', formatBRL(calc.comissaoLiquidaPaga)],
-        ['(-) Comissão Head B2B', formatBRL(calc.comissaoHead)],
-        ['(=) Base para Nota Fiscal', formatBRL(calc.baseNF)],
-        ['(-) Imposto Estimado (6%)', formatBRL(calc.imposto)],
-        ['(=) LUCRO LÍQUIDO', formatBRL(calc.lucroLiquido)],
-      ],
+      body: agFluxoBody,
       theme: 'grid',
       headStyles: { fillColor: [15, 23, 42], fontSize: 9 },
       bodyStyles: { fontSize: 9 },
       margin: { left: 14, right: 14 },
       didParseCell: function(data) {
-        if (data.row.index === 10) {
+        if (data.row.index === lucroRowIdx) {
           data.cell.styles.fontStyle = 'bold';
           data.cell.styles.fillColor = [240, 253, 244];
         }
@@ -741,13 +772,51 @@ const Dashboard = ({ onLogout }) => {
                 <span className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600 text-sm">3</span>
                 Descontos Autorizados
               </h2>
-              <div>
-                <label className="block text-slate-500 text-xs font-bold mb-1.5 uppercase tracking-wider">Desconto Autorizado (R$)</label>
-                <input type="number" value={descontoAutorizado} onChange={e => setDescontoAutorizado(e.target.value)}
-                  className="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 border border-transparent"
-                  placeholder="0,00" min="0" step="0.01" />
-                <p className="text-slate-400 text-[10px] mt-2 leading-relaxed">Reduz a base de cálculo da comissão. Não impacta selo nem trava.</p>
-              </div>
+
+              {descontosAutorizados.length === 0 && (
+                <p className="text-slate-400 text-xs mb-4">Nenhum desconto autorizado adicionado.</p>
+              )}
+
+              {descontosAutorizados.map((d, idx) => (
+                <div key={idx} className="bg-slate-50 rounded-xl p-4 mb-3 border border-slate-200 relative">
+                  <button onClick={() => removeDesconto(idx)}
+                    className="absolute top-2 right-3 text-rose-400 hover:text-rose-600 text-lg font-bold transition-all-smooth" title="Remover">×</button>
+                  <p className="text-amber-600 font-bold text-xs mb-3 uppercase tracking-wider">Desconto #{idx + 1}</p>
+                  <div className="grid grid-cols-1 gap-3">
+                    <div>
+                      <label className="block text-slate-500 text-[10px] font-bold mb-1 uppercase tracking-wider">Valor (R$)</label>
+                      <input type="number" value={d.valor} onChange={e => updateDesconto(idx, 'valor', e.target.value)}
+                        className="w-full bg-white rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 border border-slate-200"
+                        placeholder="0,00" min="0" step="0.01" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 text-[10px] font-bold mb-1 uppercase tracking-wider">Autorizado por</label>
+                      <input type="text" value={d.autorizado_por} onChange={e => updateDesconto(idx, 'autorizado_por', e.target.value)}
+                        className="w-full bg-white rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 border border-slate-200"
+                        placeholder="Nome de quem autorizou" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 text-[10px] font-bold mb-1 uppercase tracking-wider">Data da Autorização</label>
+                      <input type="date" value={d.data} onChange={e => updateDesconto(idx, 'data', e.target.value)}
+                        className="w-full bg-white rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 border border-slate-200" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <button onClick={addDesconto}
+                className="w-full mt-2 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold py-2.5 px-4 rounded-xl text-sm transition-all-smooth border border-amber-200 flex items-center justify-center gap-2">
+                <span className="text-lg">+</span> Adicionar Desconto Autorizado
+              </button>
+
+              {descontosAutorizados.length > 0 && (
+                <div className="mt-3 bg-amber-50 rounded-xl px-4 py-2.5 flex items-center justify-between">
+                  <span className="text-amber-700 text-xs font-bold uppercase">Total Descontos Autorizados</span>
+                  <span className="text-amber-800 font-black text-sm">{formatBRL(descAut)}</span>
+                </div>
+              )}
+
+              <p className="text-slate-400 text-[10px] mt-2 leading-relaxed">Reduz a base de cálculo da comissão. Não impacta selo nem trava.</p>
             </div>
 
             {/* Ajustes */}
@@ -1052,10 +1121,27 @@ const Dashboard = ({ onLogout }) => {
                           <td className="py-3 px-4 font-semibold text-rose-600">(-) Desconto Consultor</td>
                           <td className="py-3 px-4 text-right font-bold text-rose-600">{formatBRL(desc)}</td>
                         </tr>
-                        <tr className="border-b border-slate-100">
-                          <td className="py-3 px-4 font-semibold text-amber-600">(-) Desconto Autorizado</td>
-                          <td className="py-3 px-4 text-right font-bold text-amber-600">{formatBRL(descAut)}</td>
-                        </tr>
+                        {descontosAutorizados.map((d, i) => {
+                          const dataFmt = d.data ? d.data.split('-').reverse().join('/') : '—';
+                          return (
+                            <tr key={'da'+i} className="border-b border-slate-100">
+                              <td className="py-3 px-4 font-semibold text-amber-600">(-) Desc. Aut. #{i+1} ({d.autorizado_por || '—'} — {dataFmt})</td>
+                              <td className="py-3 px-4 text-right font-bold text-amber-600">{formatBRL(parseFloat(d.valor) || 0)}</td>
+                            </tr>
+                          );
+                        })}
+                        {descontosAutorizados.length > 1 && (
+                          <tr className="border-b border-slate-100 bg-amber-50">
+                            <td className="py-3 px-4 font-black text-amber-700">(-) Total Descontos Autorizados</td>
+                            <td className="py-3 px-4 text-right font-black text-amber-700">{formatBRL(descAut)}</td>
+                          </tr>
+                        )}
+                        {descontosAutorizados.length === 0 && (
+                          <tr className="border-b border-slate-100">
+                            <td className="py-3 px-4 font-semibold text-amber-600">(-) Desconto Autorizado</td>
+                            <td className="py-3 px-4 text-right font-bold text-amber-600">{formatBRL(0)}</td>
+                          </tr>
+                        )}
                         <tr className="border-b border-slate-200 bg-slate-50">
                           <td className="py-3 px-4 font-black">(=) Margem Após Descontos</td>
                           <td className={`py-3 px-4 text-right font-black ${calc.margemAposDesconto < 0 ? 'text-rose-600' : 'text-slate-800'}`}>
