@@ -637,8 +637,6 @@ const Dashboard = ({ onLogout }) => {
 
   /* ── FAQ Data ── */
   const faqData = [
-    { p: 'Como funciona o repasse ao fornecedor no B2B?', r: 'No modelo B2B, a agência retém 16,67% do valor da venda como margem. O fornecedor recebe 83,33% do valor total. Exemplo: em uma venda de R$ 100.000, o fornecedor recebe R$ 83.330 e a agência retém R$ 16.670.' },
-    { p: 'Como é dividida a comissão total de 8%?', r: 'A comissão total é dividida entre o Consultor B2B e o Head B2B. O consultor recebe de 1,5% a 4,5% conforme a faixa de vendas, e o Head recebe 3,0% (ou 3,5% acima de R$ 750k). O restante fica como margem da agência.' },
     { p: 'O que são os selos de performance?', r: 'São classificações baseadas no percentual de desconto concedido sobre as vendas. Ouro (0-3%) dá +1% de prêmio, Prata (3,01-7%) dá +0,5%, Bronze (7,01-10%) dá +0,2%, e Alerta (acima de 10%) não dá prêmio.' },
     { p: 'Como funciona a trava de segurança?', r: 'A trava limita o desconto total a 10% das vendas. Qualquer excesso é descontado integralmente da comissão do consultor. O valor pode ficar negativo, significando que o consultor fica devendo.' },
     { p: 'O desconto reduz o valor do fornecedor?', r: 'Não. O desconto concedido pelo consultor sai integralmente da margem da agência. O fornecedor sempre recebe 83,33% do valor cheio da venda.' },
